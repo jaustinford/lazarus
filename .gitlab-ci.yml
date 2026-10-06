@@ -4,7 +4,7 @@ variables:
     description: Must be one of 'manual', 'schedule:daily', 'schedule:weekly', 'schedule:customdays', 'schedule:hourly', or 'schedule:customhours'.
 
   ELISE_PIPELINE_JOB_FLOW:
-    description: Must be a configured host-mgmt playbook flow ie. 'full', 'down' or 'up'.
+    description: Must be a configured host-mgmt playbook flow ie. 'full', 'up', 'down-poweron', 'down-poweroff', or 'down-backup'.
 
   ELISE_PIPELINE_JOB_TRIGGER_DATE:
     description: Must be in ISO-8601 date format ie. YYYY-MM-DD

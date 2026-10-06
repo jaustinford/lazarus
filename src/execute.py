@@ -25,7 +25,7 @@ def run_cycle(playbook_flow: str):
 
     os.system("docker start site-" + playbook_flow)
 
-    if playbook_flow in ("up", "down"):
+    if playbook_flow in ("up", "down-poweron", "down-poweroff", "down-backup"):
         os.system("docker wait site-" + playbook_flow)
 
         MAIN_LOG.info("Completed host-mgmt playbook flow : %s", playbook_flow)
@@ -45,7 +45,7 @@ def process_flow(job_object: object):
     if jobs.trigger_object(job_trigger_date, job_trigger_time):
         removed_list = jobs.remove_object(job_object)
 
-        if job_flow == "down":
+        if job_flow in ("down-poweron", "down-poweroff", "down-backup"):
             jobs.manage_lock("add", job_object)
             datafile.write_json(constants.JOBS_FILE, removed_list)
 
@@ -124,7 +124,7 @@ def process_power(combined_metrics: list, power_counter: tuple):
 
     if determined_trigger[0]:
         if not os.path.isfile(power_lock):
-            power.add_event("trigger", "down")
+            power.add_event("trigger", "down-poweroff")
 
     else:
         if determined_clear[0]:
