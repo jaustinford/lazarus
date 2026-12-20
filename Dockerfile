@@ -1,35 +1,52 @@
 # syntax=docker/dockerfile:1
 
-FROM python:3.9.19-bookworm
+##################################################
+# stage : docker-cli
+##################################################
+
+FROM docker:29.10.2-cli AS docker-cli
+
+##################################################
+# stage : builder
+##################################################
+
+FROM python:3.15.3 AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV VENV_PATH=/opt/venv
+RUN python3 -m venv "${VENV_PATH}"
+ENV PATH="${VENV_PATH}/bin:${PATH}"
 
 RUN \
-    curl https://download.docker.com/linux/debian/gpg \
-        --output /etc/apt/keyrings/docker.asc
-
-RUN \
-    cat <<EOF > /etc/apt/sources.list.d/docker.list
-deb [signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian/ bookworm stable
-EOF
-
-RUN \
-    apt update -y && \
-    apt install -y \
-        docker-ce \
-        docker-ce-cli \
-        containerd.io \
-        docker-buildx-plugin \
-        docker-compose-plugin    
-
-RUN \
-    apt install -y \
-        apcupsd
-
-RUN \
-    pip3 install \
+    pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+        elasticsearch==9.1.3 \
         pyyaml \
         hvac \
-        elasticsearch==9.1.3 \
         apcaccess
+
+##################################################
+# stage : runtime
+##################################################
+
+FROM python:3.15.3-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV VENV_PATH=/opt/venv
+RUN python3 -m venv "${VENV_PATH}"
+ENV PATH="${VENV_PATH}/bin:${PATH}"
+
+RUN \
+    apt-get update && \
+    apt-get install -y --no-install-recommends \
+        apcupsd && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
+COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/libexec/docker/cli-plugins/docker-compose
+COPY --from=builder /opt/venv /opt/venv
 
 WORKDIR /lazarus
 

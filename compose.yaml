@@ -1,0 +1,6 @@
+---
+services:
+  lazarus:
+    image: docker-hosted.proxy-int.pendragonlab.com/elise/lazarus:main
+    build:
+      context: .
